@@ -11,6 +11,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 580, height: 430)
+        .frame(width: 580, height: 465)
     }
 }

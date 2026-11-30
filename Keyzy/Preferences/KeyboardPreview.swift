@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct KeyboardPreview: View {
@@ -17,8 +16,17 @@ struct KeyboardPreview: View {
             }
             .pickerStyle(.segmented)
 
-            Text("Sample legends. Use the buttons below to simulate input.")
+            Text("Sample legends. Click to practice with your keyboard, or use the simulation buttons below.")
                 .foregroundStyle(.secondary)
+
+            KeyboardPracticeArea { input in
+                switch input {
+                case let .down(code, repeating): keyboard.press(code, repeating: repeating)
+                case let .up(code): keyboard.release(code)
+                case .reset: keyboard.reset()
+                }
+            }
+            .fixedSize()
 
             Grid(alignment: .leading, verticalSpacing: 4) {
                 ForEach(Array(keyboard.layout.rows.enumerated()), id: \.offset) { _, row in
@@ -47,12 +55,6 @@ struct KeyboardPreview: View {
                 Button("Release Shift") { keyboard.release(modifier) }
             }
             Button("Simulate Capture Loss") { keyboard.reset() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
-            // Settings retains its window on close, so do not rely on view disappearance.
-            guard let window = note.object as? NSWindow,
-                  window.contentViewController is NSHostingController<SettingsView> else { return }
-            keyboard.reset()
         }
     }
 }
