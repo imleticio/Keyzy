@@ -19,7 +19,7 @@ Click the keyboard icon in the menu bar. At launch, Keyzy should have no Dock ic
 
 In **Settings… → Keyboard Preview**, switch between ANSI and ISO to see sample physical key positions. Click **Click to focus keyboard practice** to highlight physical keys as you hold them. Losing practice, window, or app focus clears highlights and requires another click. Secure Event Input blocks practice. The preview uses transient physical keycodes, not typed text or the current system layout, and never installs a monitor, requests input permissions, or saves key state.
 
-While practice is focused, pressing a mapped key also shows a small keyboard next to the pointer. It stays where it first appears, ignores clicks, and hides after two seconds without a mapped key press or held-key repeat. It fades briefly unless Reduce Motion is on. Losing practice focus or receiving a capture reset hides it immediately. Nothing appears while typing outside the practice area.
+While practice is focused, pressing a mapped key also shows a small keyboard next to the pointer. It stays where it first appears, ignores clicks, and starts hiding after about 450 ms without a mapped key press or held-key repeat. The fade takes about 180 ms and is skipped when Reduce Motion is on. Losing practice focus or receiving a capture reset hides it immediately. Nothing appears while typing outside the practice area.
 
 The simulation buttons still work without focusing the practice area. Click **Press A**, then **Press Shift** to hold both. **Repeat A** leaves both highlighted; **Release A** clears only A. **Simulate Capture Loss**, changing layout, or closing Settings clears every highlight.
 
