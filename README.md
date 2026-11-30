@@ -1,6 +1,6 @@
 # Keyzy
 
-Keyzy is a native macOS menu-bar app for macOS 14 or later. This build includes the passive global-input pipeline, but **does not activate global input**: it cannot verify that the macOS session is unlocked. The existing overlay and Creamy sound remain available in focused keyboard practice.
+Keyzy is a native macOS menu-bar app for macOS 14 or later. Global visual and audio feedback starts off and must be enabled manually from the menu bar (**Enable Keyzy**). Once Input Monitoring is granted, typing in any app shows the floating miniature keyboard near the pointer and plays the Creamy sound. The existing overlay and Creamy sound also remain available in focused keyboard practice under **Settings…**.
 
 ## Build and run on Apple silicon
 
@@ -13,13 +13,14 @@ xcodebuild -project Keyzy.xcodeproj -scheme Keyzy -configuration Debug \
 open DerivedData/Build/Products/Debug/Keyzy.app
 ```
 
-Click the keyboard icon in the menu bar. At launch, Keyzy has no Dock icon or open settings window. **Enable Keyzy** reports why global input remains unavailable without requesting permissions. **Settings…** opens a window without adding a Dock icon. Closing the window leaves Keyzy running; **Quit Keyzy** removes the status item.
+Click the keyboard icon in the menu bar. At launch, Keyzy has no Dock icon or open settings window. Click **Enable Keyzy** to activate global keyboard feedback; if Input Monitoring has not been granted yet, macOS prompts for permission in **System Settings → Privacy & Security → Input Monitoring**. **Settings…** opens a window without adding a Dock icon. Closing the window leaves Keyzy running; **Quit Keyzy** removes the status item.
 
 ## Global input: safety boundary and synthetic checks
 
 - The input pipeline uses a Quartz session `CGEventTap` in `listenOnly` mode, with native Input Monitoring preflight and no Accessibility fallback or per-app integration. It returns the original event unchanged. Only physical key identity, direction, repeat, and modifier state are used. The short-lived handoff to the main queue is capped at 32 actions; Keyzy does not keep a keystroke history, read text, log keys, persist keys, or send them over the network.
-- Activation and event handling require positive unlocked-session evidence, Secure Event Input off, and Input Monitoring permission. Sleep, display sleep, session deactivation, tap disablement, and queue overflow stop feedback when detected. An interruption discards pending actions, clears overlay highlights, and stops Creamy playback. There is no background polling or automatic reactivation.
-- Workspace activity and [Secure Event Input](https://developer.apple.com/library/archive/technotes/tn2150/_index.html) do not establish that the session is unlocked. An earlier diagnostic observed keyboard-event arrival in a snapshot marked locked while Secure Event Input was off; snapshot timing did not prove exactly when the event occurred. Because no supported positive unlocked check has been established, the shipping adapter returns unknown. It never opens the tap or prompts for permission in this build. This does not validate real global delivery, lock or wake timing, or active CPU and memory usage.
+- Activation and event handling check `CGSessionCopyCurrentDictionary()` for an active on-console logged-in session (`kCGSessionOnConsoleKey` and `kCGSessionLoginDoneKey` both `true`), treat `CGSSessionScreenIsLocked == true` as locked (and fail closed if the session dictionary is missing or the lock flag is malformed), require Secure Event Input off, and require Input Monitoring permission. On macOS, `CGSSessionScreenIsLocked` is omitted while the desktop is unlocked and set to `true` while locked.
+- The distributed screen-lock notice (`com.apple.screenIsLocked`) and AppKit's protected-data-unavailable notice stop feedback when received, as do sleep, display sleep, session deactivation, tap disablement, and queue overflow. Suspension discards pending actions, clears the overlay, and stops Creamy. There is no background polling or automatic reactivation after an unlock, wake, or session change.
+- Neither the session snapshot nor the notices are synchronized with keyboard event delivery. [Secure Event Input](https://developer.apple.com/library/archive/technotes/tn2150/_index.html) and protected-data availability are not screen-lock indicators. This is a best-effort strategy, not a guarantee against every transition race. On the target Mac (macOS 26.5), a 180-second live count-only diagnostic recorded 55 desktop events, 0 during lock transition, 0 while locked, 0 while locked with Secure Input active, and 45 after unlock, with one lock and one unlock notice.
 
 Run the pipeline smoke with fake permission, tap and session state. It constructs synthetic `CGEvent` values in process; it does not post them to macOS or read live typing:
 

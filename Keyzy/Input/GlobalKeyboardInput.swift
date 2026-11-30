@@ -46,12 +46,35 @@ final class GlobalKeyboardInput {
     static func system(output: @escaping (PhysicalKeyInput) -> Void) -> GlobalKeyboardInput {
         let tap = PassiveKeyboardTap()
         return GlobalKeyboardInput(
-            // No supported positive unlocked-session signal is established for this build.
-            // Do not infer it from workspace activity or Secure Event Input being off.
-            unlocked: { nil }, secure: IsSecureEventInputEnabled,
+            unlocked: {
+                let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+                return unlockedState(from: session)
+            }, secure: IsSecureEventInputEnabled,
             permitted: CGPreflightListenEventAccess,
             requestPermission: { _ = CGRequestListenEventAccess() },
             attach: tap.start, detach: tap.stop, output: output)
+    }
+
+    // Fail closed if the session dictionary is unavailable, off-console, not logged in,
+    // or carries a malformed lock flag. macOS omits CGSSessionScreenIsLocked while unlocked
+    // and sets it to true while locked; lock/sleep/session notices also suspend capture.
+    static func unlockedState(from session: [String: Any]?) -> Bool? {
+        guard let session else { return nil }
+        guard let onConsole = booleanValue(session[kCGSessionOnConsoleKey]),
+              let loginDone = booleanValue(session[kCGSessionLoginDoneKey])
+        else { return nil }
+        guard onConsole, loginDone else { return false }
+        if let rawLock = session["CGSSessionScreenIsLocked"] {
+            guard let isLocked = booleanValue(rawLock) else { return nil }
+            return !isLocked
+        }
+        return true
+    }
+
+    private static func booleanValue(_ raw: Any?) -> Bool? {
+        guard let number = raw as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID()
+        else { return nil }
+        return number.boolValue
     }
 
     func enable() {

@@ -7,9 +7,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var toggleItem: NSMenuItem?
     private var inputStatusItem: NSMenuItem?
     private var settingsWindow: NSWindow?
+    private var lockObserver: NSObjectProtocol?
+    private let makeGlobalInput: @MainActor (@escaping (PhysicalKeyInput) -> Void) -> GlobalKeyboardInput
     private lazy var overlay = KeyboardOverlay()
     private lazy var sound = PracticeSound()
-    private lazy var globalInput = GlobalKeyboardInput.system { [weak self] in self?.showFeedback(for: $0) }
+    private lazy var globalInput = makeGlobalInput { [weak self] in self?.showFeedback(for: $0) }
+
+    init(makeGlobalInput: @MainActor @escaping (@escaping (PhysicalKeyInput) -> Void) -> GlobalKeyboardInput = GlobalKeyboardInput.system) {
+        self.makeGlobalInput = makeGlobalInput
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -33,6 +40,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
         globalInput.onStateChange = { [weak self] in self?.updateInputMenu($0) }
 
+        NotificationCenter.default.addObserver(self, selector: #selector(suspendInput),
+            name: Notification.Name("NSApplicationProtectedDataWillBecomeUnavailableNotification"), object: NSApp)
+        lockObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.globalInput.suspend() }
+        }
+        // No unlock, wake, or session activation notification can restart the tap.
         let workspace = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
                      NSWorkspace.sessionDidResignActiveNotification] {
@@ -41,6 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self)
+        if let lockObserver { DistributedNotificationCenter.default().removeObserver(lockObserver) }
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         globalInput.disable()
     }

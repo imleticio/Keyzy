@@ -5,14 +5,20 @@ struct StartupSmoke {
     @MainActor
     static func main() {
         let app = NSApplication.shared
-        let delegate = AppDelegate()
+        var unlocked: Bool? = nil
+        let permitted = true
+        let delegate = AppDelegate { output in
+            GlobalKeyboardInput(
+                unlocked: { unlocked }, secure: { false }, permitted: { permitted },
+                requestPermission: {}, attach: { _ in true }, detach: {}, output: output)
+        }
         app.delegate = delegate
         _ = NotificationCenter.default.addObserver(
             forName: NSApplication.didFinishLaunchingNotification, object: app, queue: .main
         ) { _ in
             // Dispatch after all launch observers, including the application delegate.
             DispatchQueue.main.async {
-                verify(app: app, delegate: delegate)
+                verify(app: app, delegate: delegate, setUnlocked: { unlocked = $0 })
             }
         }
         app.run()
@@ -20,7 +26,7 @@ struct StartupSmoke {
     }
 
     @MainActor
-    static func verify(app: NSApplication, delegate: AppDelegate) {
+    static func verify(app: NSApplication, delegate: AppDelegate, setUnlocked: (Bool?) -> Void) {
         require(app.activationPolicy() == .accessory, "Keyzy must not have a Dock icon")
         require(!app.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }, "No regular window should open at launch")
         guard let statusItem = delegate.statusItem else { fail("The app delegate did not install a status item") }
@@ -34,6 +40,14 @@ struct StartupSmoke {
         require(menu.item(at: 1)?.title == "Global input unavailable: cannot verify session is unlocked",
                 "The menu must explain the fail-closed result")
         require(menu.item(at: 1)?.isEnabled == false, "Global input status must not be an action")
+
+        setUnlocked(true)
+        menu.performActionForItem(at: 0)
+        require(menu.item(at: 0)?.title == "Disable Keyzy", "An unlocked, permitted session must enable Keyzy")
+        require(menu.item(at: 1)?.title == "Global input on", "The menu must report active global input")
+        menu.performActionForItem(at: 0)
+        require(menu.item(at: 0)?.title == "Enable Keyzy", "Disabling must toggle back to Enable Keyzy")
+        require(menu.item(at: 1)?.title == "Global input off", "Disabling must report global input off")
 
         let settingsIndex = menu.indexOfItem(withTitle: "Settings…")
         menu.performActionForItem(at: settingsIndex)

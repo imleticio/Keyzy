@@ -142,7 +142,7 @@ final class KeyboardOverlay {
         self.panel = panel
         content.show(keyboard, entering: true)
         panel.setFrame(frame, display: false)
-        panel.orderFront(nil)
+        panel.orderFrontRegardless()
         if let view = panel.contentView { content.startDisplayLink(on: view) }
         return true
     }
@@ -154,6 +154,8 @@ final class KeyboardOverlay {
         panel.backgroundColor = .clear
         panel.ignoresMouseEvents = true
         panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.level = .floating
         panel.contentView = NSHostingView(rootView: MiniatureKeyboard(content: content))
         return panel

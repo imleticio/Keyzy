@@ -4,6 +4,16 @@ import CoreGraphics
 @MainActor
 struct GlobalKeyboardInputSmoke {
     static func main() {
+        precondition(GlobalKeyboardInput.unlockedState(from: nil) == nil)
+        precondition(GlobalKeyboardInput.unlockedState(from: [:]) == nil)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true]) == nil)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: false, kCGSessionLoginDoneKey: true]) == false)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true, kCGSessionLoginDoneKey: false]) == false)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true, kCGSessionLoginDoneKey: true]) == true)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true, kCGSessionLoginDoneKey: true, "CGSSessionScreenIsLocked": false]) == true)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true, kCGSessionLoginDoneKey: true, "CGSSessionScreenIsLocked": true]) == false)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true, kCGSessionLoginDoneKey: true, "CGSSessionScreenIsLocked": "false"]) == nil)
+        precondition(GlobalKeyboardInput.unlockedState(from: [kCGSessionOnConsoleKey: true, kCGSessionLoginDoneKey: true, "CGSSessionScreenIsLocked": 0]) == nil)
         var unlocked: Bool? = nil
         var secure = false
         var permission = false
@@ -62,6 +72,8 @@ struct GlobalKeyboardInputSmoke {
         precondition(input.state == .suspended && stops == 1 && output == [.reset])
         secure = false
         input.enable()
+        _ = input.receive(.keyDown, down)
+        // Model a lock/sleep/session notification even if the snapshot still says unlocked.
         input.suspend()
         precondition(input.state == .suspended && stops == 2 && output == [.reset, .reset])
         precondition(input.receive(.keyDown, down) === down)
@@ -93,6 +105,13 @@ struct GlobalKeyboardInputSmoke {
         input.disable()
         input.flush()
         precondition(input.state == .off && stops == 7 && output == Array(repeating: .reset, count: 7))
+        output.removeAll()
+        input.enable()
+        _ = input.receive(.keyDown, down)
+        unlocked = nil
+        precondition(input.receive(.keyDown, down) === down)
+        input.flush()
+        precondition(input.state == .unavailable && stops == 8 && output == [.reset])
         print("Global keyboard input smoke passed (synthetic events only)")
     }
 }
