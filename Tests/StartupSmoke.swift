@@ -27,12 +27,13 @@ struct StartupSmoke {
         guard let button = statusItem.button else { fail("AppKit did not create the status item button") }
         guard let menu = statusItem.menu else { fail("The status item has no menu") }
         require(statusItem.isVisible && button.accessibilityLabel() == "Keyzy", "The status item must be visible and labeled")
-        require(menu.items.filter { !$0.isSeparatorItem }.map(\.title) == ["Disable Keyzy", "Settings…", "Quit Keyzy"], "Unexpected launch menu")
+        require(menu.items.filter { !$0.isSeparatorItem }.map(\.title) == ["Enable Keyzy", "Global input off", "Settings…", "Quit Keyzy"], "Unexpected launch menu")
 
         menu.performActionForItem(at: 0)
-        require(menu.item(at: 0)?.title == "Enable Keyzy", "Disable must switch the menu to Enable")
-        menu.performActionForItem(at: 0)
-        require(menu.item(at: 0)?.title == "Disable Keyzy", "Enable must restore the Disable action")
+        require(menu.item(at: 0)?.title == "Enable Keyzy", "An unsafe session must not enable Keyzy")
+        require(menu.item(at: 1)?.title == "Global input unavailable: cannot verify session is unlocked",
+                "The menu must explain the fail-closed result")
+        require(menu.item(at: 1)?.isEnabled == false, "Global input status must not be an action")
 
         let settingsIndex = menu.indexOfItem(withTitle: "Settings…")
         menu.performActionForItem(at: settingsIndex)

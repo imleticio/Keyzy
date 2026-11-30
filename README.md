@@ -1,6 +1,6 @@
 # Keyzy
 
-Keyzy is a native macOS menu-bar app for macOS 14 or later. It does not monitor typing globally or request input permissions. Sound is available only in the focused keyboard practice area in Settings. The Enable/Disable setting lasts for the current session.
+Keyzy is a native macOS menu-bar app for macOS 14 or later. This build includes the passive global-input pipeline, but **does not activate global input**: it cannot verify that the macOS session is unlocked. The existing overlay and Creamy sound remain available in focused keyboard practice.
 
 ## Build and run on Apple silicon
 
@@ -13,7 +13,22 @@ xcodebuild -project Keyzy.xcodeproj -scheme Keyzy -configuration Debug \
 open DerivedData/Build/Products/Debug/Keyzy.app
 ```
 
-Click the keyboard icon in the menu bar. At launch, Keyzy should have no Dock icon or open settings window. **Disable Keyzy** should switch to **Enable Keyzy**, and back on the next click. **Settings…** should open a window without adding a Dock icon. Closing the window should leave Keyzy running; **Quit Keyzy** should remove the status item.
+Click the keyboard icon in the menu bar. At launch, Keyzy has no Dock icon or open settings window. **Enable Keyzy** reports why global input remains unavailable without requesting permissions. **Settings…** opens a window without adding a Dock icon. Closing the window leaves Keyzy running; **Quit Keyzy** removes the status item.
+
+## Global input: safety boundary and synthetic checks
+
+- The input pipeline uses a Quartz session `CGEventTap` in `listenOnly` mode, with native Input Monitoring preflight and no Accessibility fallback or per-app integration. It returns the original event unchanged. Only physical key identity, direction, repeat, and modifier state are used. The short-lived handoff to the main queue is capped at 32 actions; Keyzy does not keep a keystroke history, read text, log keys, persist keys, or send them over the network.
+- Activation and event handling require positive unlocked-session evidence, Secure Event Input off, and Input Monitoring permission. Sleep, display sleep, session deactivation, tap disablement, and queue overflow stop feedback when detected. An interruption discards pending actions, clears overlay highlights, and stops Creamy playback. There is no background polling or automatic reactivation.
+- Workspace activity and [Secure Event Input](https://developer.apple.com/library/archive/technotes/tn2150/_index.html) do not establish that the session is unlocked. An earlier diagnostic observed keyboard-event arrival in a snapshot marked locked while Secure Event Input was off; snapshot timing did not prove exactly when the event occurred. Because no supported positive unlocked check has been established, the shipping adapter returns unknown. It never opens the tap or prompts for permission in this build. This does not validate real global delivery, lock or wake timing, or active CPU and memory usage.
+
+Run the pipeline smoke with fake permission, tap and session state. It constructs synthetic `CGEvent` values in process; it does not post them to macOS or read live typing:
+
+```sh
+out=$(mktemp -d)
+xcrun swiftc -target arm64-apple-macosx14.0 -warnings-as-errors \
+  Keyzy/Input/GlobalKeyboardInput.swift Tests/GlobalKeyboardInputSmoke.swift -o "$out/global-input"
+"$out/global-input"
+```
 
 ## Keyboard preview
 
@@ -86,7 +101,7 @@ Run this from the repository root on Apple silicon with a logged-in macOS deskto
   cp Keyzy/Audio/CreamyPracticeHit.wav "$app/Contents/Resources/"
   sdk=$(xcrun --sdk macosx --show-sdk-path)
   xcrun swiftc -sdk "$sdk" -target arm64-apple-macosx14.0 -warnings-as-errors \
-    Keyzy/App/AppDelegate.swift Keyzy/Preferences/SettingsView.swift \
+    Keyzy/App/AppDelegate.swift Keyzy/Input/GlobalKeyboardInput.swift Keyzy/Preferences/SettingsView.swift \
     Keyzy/Preferences/KeyboardPreview.swift Keyzy/Preferences/KeyboardPracticeArea.swift \
     Keyzy/Keyboard/ReactiveKeyboard.swift Keyzy/Overlay/KeyboardOverlay.swift \
     Keyzy/Audio/PracticeSound.swift Tests/StartupSmoke.swift -o "$app/Contents/MacOS/Keyzy"
