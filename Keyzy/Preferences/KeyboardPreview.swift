@@ -1,14 +1,19 @@
 import SwiftUI
 
 struct KeyboardPreview: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var keyboard = ReactiveKeyboard()
+    @State private var overlay = KeyboardOverlay()
     private let sample: UInt16 = 0x00
     private let modifier: UInt16 = 0x38
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Physical layout", selection: Binding(
-                get: { keyboard.layout }, set: { keyboard.select($0) }
+                get: { keyboard.layout }, set: { layout in
+                    overlay.reset()
+                    keyboard.select(layout)
+                }
             )) {
                 ForEach(KeyboardLayout.allCases, id: \.self) { layout in
                     Text(layout.rawValue).tag(layout)
@@ -21,9 +26,15 @@ struct KeyboardPreview: View {
 
             KeyboardPracticeArea { input in
                 switch input {
-                case let .down(code, repeating): keyboard.press(code, repeating: repeating)
-                case let .up(code): keyboard.release(code)
-                case .reset: keyboard.reset()
+                case let .down(code, repeating):
+                    keyboard.press(code, repeating: repeating)
+                    overlay.press(code, repeating: repeating, layout: keyboard.layout)
+                case let .up(code):
+                    keyboard.release(code)
+                    overlay.release(code)
+                case .reset:
+                    keyboard.reset()
+                    overlay.reset()
                 }
             }
             .fixedSize()
@@ -54,7 +65,12 @@ struct KeyboardPreview: View {
                 Button("Release A") { keyboard.release(sample) }
                 Button("Release Shift") { keyboard.release(modifier) }
             }
-            Button("Simulate Capture Loss") { keyboard.reset() }
+            Button("Simulate Capture Loss") {
+                keyboard.reset()
+                overlay.reset()
+            }
         }
+        .onChange(of: reduceMotion, initial: true) { _, value in overlay.reduceMotion = value }
+        .onDisappear { overlay.reset() }
     }
 }
