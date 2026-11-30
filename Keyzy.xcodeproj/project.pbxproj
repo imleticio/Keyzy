@@ -4,6 +4,13 @@
 	classes = {};
 	objectVersion = 56;
 	objects = {
+		AA000000000000000000001E /* KeyboardPracticeArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001F; };
+		AA000000000000000000001F /* KeyboardPracticeArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardPracticeArea.swift; sourceTree = "<group>"; };
+		AA0000000000000000000019 /* ReactiveKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001B; };
+		AA000000000000000000001A /* KeyboardPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001C; };
+		AA000000000000000000001B /* ReactiveKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactiveKeyboard.swift; sourceTree = "<group>"; };
+		AA000000000000000000001C /* KeyboardPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardPreview.swift; sourceTree = "<group>"; };
+		AA000000000000000000001D /* Keyboard */ = {isa = PBXGroup; children = (AA000000000000000000001B); path = Keyboard; sourceTree = "<group>"; };
 		AA0000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000004; };
 		AA0000000000000000000002 /* KeyzyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005; };
 		AA0000000000000000000003 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000006; };
@@ -13,11 +20,11 @@
 		AA0000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000000000000000000008 /* Keyzy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Keyzy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000009 /* Main group */ = {isa = PBXGroup; children = (AA000000000000000000000A, AA000000000000000000000D); sourceTree = "<group>"; };
-		AA000000000000000000000A /* Keyzy */ = {isa = PBXGroup; children = (AA000000000000000000000B, AA000000000000000000000C, AA0000000000000000000007); path = Keyzy; sourceTree = "<group>"; };
+		AA000000000000000000000A /* Keyzy */ = {isa = PBXGroup; children = (AA000000000000000000000B, AA000000000000000000000C, AA000000000000000000001D, AA0000000000000000000007); path = Keyzy; sourceTree = "<group>"; };
 		AA000000000000000000000B /* App */ = {isa = PBXGroup; children = (AA0000000000000000000004, AA0000000000000000000005); path = App; sourceTree = "<group>"; };
-		AA000000000000000000000C /* Preferences */ = {isa = PBXGroup; children = (AA0000000000000000000006); path = Preferences; sourceTree = "<group>"; };
+		AA000000000000000000000C /* Preferences */ = {isa = PBXGroup; children = (AA0000000000000000000006, AA000000000000000000001C, AA000000000000000000001F); path = Preferences; sourceTree = "<group>"; };
 		AA000000000000000000000D /* Products */ = {isa = PBXGroup; children = (AA0000000000000000000008); name = Products; sourceTree = "<group>"; };
-		AA000000000000000000000E /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000001, AA0000000000000000000002, AA0000000000000000000003); runOnlyForDeploymentPostprocessing = 0; };
+		AA000000000000000000000E /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000001, AA0000000000000000000002, AA0000000000000000000003, AA0000000000000000000019, AA000000000000000000001A, AA000000000000000000001E); runOnlyForDeploymentPostprocessing = 0; };
 		AA000000000000000000000F /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		AA0000000000000000000010 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		AA0000000000000000000011 /* Keyzy */ = {

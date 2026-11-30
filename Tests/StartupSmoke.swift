@@ -7,8 +7,13 @@ struct StartupSmoke {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        DispatchQueue.main.async {
-            verify(app: app, delegate: delegate)
+        _ = NotificationCenter.default.addObserver(
+            forName: NSApplication.didFinishLaunchingNotification, object: app, queue: .main
+        ) { _ in
+            // Dispatch after all launch observers, including the application delegate.
+            DispatchQueue.main.async {
+                verify(app: app, delegate: delegate)
+            }
         }
         app.run()
         fail("The app exited before Quit was dispatched")
