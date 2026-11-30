@@ -6,8 +6,11 @@ struct SettingsView: View {
             LabeledContent("Keyboard monitoring", value: "Not available yet")
             Text("This version does not monitor typing or request input permissions.")
                 .foregroundStyle(.secondary)
+            Section("Keyboard Preview") {
+                KeyboardPreview()
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 400, height: 160)
+        .frame(width: 580, height: 430)
     }
 }
