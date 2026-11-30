@@ -1,6 +1,6 @@
 # Keyzy
 
-Keyzy is a native macOS menu-bar app. This first increment requires macOS 14 or later and does not monitor typing, request input permissions, or play audio. The Enable/Disable setting lasts for the current session.
+Keyzy is a native macOS menu-bar app for macOS 14 or later. It does not monitor typing globally or request input permissions. Sound is available only in the focused keyboard practice area in Settings. The Enable/Disable setting lasts for the current session.
 
 ## Build and run on Apple silicon
 
@@ -60,6 +60,18 @@ Run the deterministic overlay smoke from the repository root:
 ( set -eu; export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; out=$(mktemp -d); printf 'Overlay smoke directory: %s\n' "$out"; xcrun swiftc -target arm64-apple-macosx14.0 -warnings-as-errors Keyzy/Keyboard/ReactiveKeyboard.swift Keyzy/Overlay/KeyboardOverlay.swift Tests/KeyboardOverlaySmoke.swift -o "$out/KeyboardOverlaySmoke"; "$out/KeyboardOverlaySmoke" )
 ```
 
+## Practice sound
+
+In the focused keyboard practice area, a new key press plays a short, creamy-style linear switch hit. Releases, held-key repeats, and simulation buttons are silent. **Mute practice sound**, losing focus, or resetting practice stops pending playback. Mute is not saved. There is no global audio activation.
+
+`Keyzy/Audio/CreamyPracticeHit.wav` is adapted from `audio.ogg` in [ASMR KEYBOARD by Angel Lozano](https://mechvibes.com/sound-packs/asmr-keyboard-2), listed as **CC0** on the pack page. This is a generic linear switch recording, not a verified Purple switch recording. Keyzy uses a single 50 ms excerpt (0.836–0.886 s), with 1 ms fade-in, 5 ms fade-out, and −4.8 dB gain before downmixing to 48 kHz mono 16-bit PCM WAV (about −15 dBFS peak). FFmpeg is only used to prepare the asset; it is not an app dependency.
+
+Run the practice sound smoke from the repository root on Apple silicon. It uses fake playback and decodes the real WAV without playing it:
+
+```sh
+( set -eu; export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; out=$(mktemp -d); printf 'Sound smoke directory: %s\n' "$out"; xcrun swiftc -target arm64-apple-macosx14.0 -warnings-as-errors Keyzy/Preferences/KeyboardPracticeArea.swift Keyzy/Audio/PracticeSound.swift Tests/PracticeSoundSmoke.swift -o "$out/PracticeSoundSmoke"; "$out/PracticeSoundSmoke" Keyzy/Audio/CreamyPracticeHit.wav )
+```
+
 ## Automated startup smoke test
 
 Run this from the repository root on Apple silicon with a logged-in macOS desktop session. It needs the macOS SDK (Xcode or Command Line Tools). It packages the production app delegate, settings view, and bundle metadata with a test entry point. LaunchServices starts the test as a real accessory app, and the test dispatches the menu actions through AppKit without Accessibility or Input Monitoring permissions.
@@ -69,14 +81,15 @@ Run this from the repository root on Apple silicon with a logged-in macOS deskto
   set -eu
   out=$(mktemp -d)
   app="$out/KeyzySmoke.app"
-  mkdir -p "$app/Contents/MacOS"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   cp Keyzy/Info.plist "$app/Contents/Info.plist"
+  cp Keyzy/Audio/CreamyPracticeHit.wav "$app/Contents/Resources/"
   sdk=$(xcrun --sdk macosx --show-sdk-path)
   xcrun swiftc -sdk "$sdk" -target arm64-apple-macosx14.0 -warnings-as-errors \
     Keyzy/App/AppDelegate.swift Keyzy/Preferences/SettingsView.swift \
     Keyzy/Preferences/KeyboardPreview.swift Keyzy/Preferences/KeyboardPracticeArea.swift \
     Keyzy/Keyboard/ReactiveKeyboard.swift Keyzy/Overlay/KeyboardOverlay.swift \
-    Tests/StartupSmoke.swift -o "$app/Contents/MacOS/Keyzy"
+    Keyzy/Audio/PracticeSound.swift Tests/StartupSmoke.swift -o "$app/Contents/MacOS/Keyzy"
   open -n -W --stdout "$out/stdout" --stderr "$out/stderr" "$app"
   printf 'Smoke logs: %s\n' "$out"
   grep -Fx 'PASS: accessory launch, status menu, toggle, settings, and quit' "$out/stdout"
